@@ -1,0 +1,61 @@
+services:
+  mysql:
+    image: mysql:8.0
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-ride_platform}
+      MYSQL_USER: ${MYSQL_USERNAME:-ride_app}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-ride_app_2026}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root_2026}
+      TZ: Asia/Shanghai
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -uroot -p$${MYSQL_ROOT_PASSWORD} --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  server:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.server.prebuilt
+    restart: unless-stopped
+    env_file:
+      - ../.env
+    environment:
+      SPRING_PROFILES_ACTIVE: mysql
+      MYSQL_URL: jdbc:mysql://mysql:3306/${MYSQL_DATABASE:-ride_platform}?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true&useSSL=false
+      MYSQL_USERNAME: ${MYSQL_USERNAME:-ride_app}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-ride_app_2026}
+      APP_JWT_SECRET: ${APP_JWT_SECRET:-ride-platform-course-docker-secret-2026}
+      AMAP_WEB_KEY: ${AMAP_WEB_KEY:-}
+      AMAP_WEB_SECURITY_CODE: ${AMAP_WEB_SECURITY_CODE:-}
+      AMAP_SERVICE_KEY: ${AMAP_SERVICE_KEY:-}
+      TZ: Asia/Shanghai
+    depends_on:
+      mysql:
+        condition: service_healthy
+    ports:
+      - "8080:8080"
+
+  web:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.web.prebuilt
+    restart: unless-stopped
+    depends_on:
+      - server
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - /etc/letsencrypt:/etc/letsencrypt:ro
+      - /var/www/certbot:/var/www/certbot:ro
+
+volumes:
+  mysql_data:
+

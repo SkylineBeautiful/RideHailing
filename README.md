@@ -6,6 +6,20 @@
 - 团队规模：4 人 ｜ 计划工期：9 周（W1–W7 开发，W8–W9 集成测试与缺陷修复）
 - 分工与排期：见 [`docs/4人分工与工期规划.md`](docs/4人分工与工期规划.md)
 
+## 当前可运行原型
+
+仓库中除课程规划的多模块骨架外，还包含已经完成、可在公网运行的 Web 原型：
+
+- 后端：`backend/ride-platform-server/`（Spring Boot 单体）
+- 前端：`frontend/ride-platform-web/`（Vue 3 响应式三端 Web）
+- 部署：`deploy/ride-platform/`
+- 文档：`docs/implementation/`
+- 接口契约：`contracts/openapi.yaml`
+
+原型已实现三角色登录、乘客下单、高德定位与路线、楼栋/地标推荐、可解释派单、司机接单与接驾、实时位置、行程状态、模拟支付、评价、安全事件、管理员运营与 CSV 导出。
+
+运行和协作说明见 [`docs/implementation/README.md`](docs/implementation/README.md)。
+
 ## 技术栈
 
 | 层次 | 技术选型 |

@@ -1,0 +1,491 @@
+openapi: 3.0.3
+info:
+  title: 安心行网约车调度平台 API
+  version: 0.1.0
+  description: 当前包含健康检查、登录和三角色工作区接口。
+servers:
+  - url: http://localhost:8080
+paths:
+  /api/system/health:
+    get:
+      summary: 获取系统健康状态
+      operationId: getSystemHealth
+      responses:
+        "200":
+          description: 服务正常
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthResponse"
+  /api/auth/login:
+    post:
+      summary: 使用手机号和密码登录
+      operationId: login
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [phone, password]
+              properties:
+                phone:
+                  type: string
+                  example: "13800000001"
+                password:
+                  type: string
+                  example: "123456"
+      responses:
+        "200":
+          description: 登录成功
+        "401":
+          description: 手机号或密码错误
+  /api/auth/me:
+    get:
+      summary: 获取当前登录用户
+      operationId: getCurrentUser
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: 当前用户
+        "401":
+          description: 未登录或 Token 失效
+  /api/passenger/workspace:
+    get:
+      summary: 验证乘客工作区权限
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: 乘客权限通过
+        "403":
+          description: 非乘客角色
+  /api/driver/workspace:
+    get:
+      summary: 验证司机工作区权限
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: 司机权限通过
+        "403":
+          description: 非司机角色
+  /api/admin/workspace:
+    get:
+      summary: 验证管理员工作区权限
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: 管理员权限通过
+        "403":
+          description: 非管理员角色
+  /api/passenger/cities:
+    get:
+      summary: 获取已开通城市
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: 城市列表
+  /api/passenger/locations:
+    get:
+      summary: 获取城市演示地点
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: query
+          name: cityId
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: 地点列表
+  /api/passenger/orders/quote:
+    post:
+      summary: 计算行程距离与预估价格
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: 预估结果
+  /api/passenger/orders:
+    post:
+      summary: 创建订单并进入派单
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: 创建成功
+  /api/passenger/orders/recent:
+    get:
+      summary: 获取当前乘客最近订单
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: 最近订单列表
+  /api/passenger/orders/{orderId}/dispatch-explanation:
+    get:
+      summary: 获取乘客订单的可解释派单依据
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: orderId
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        "200":
+          description: 包含权重、候选司机、分项得分和推荐理由的派单解释
+  /api/passenger/orders/{orderId}/timeline:
+    get:
+      summary: 获取乘客订单状态时间线
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: orderId
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        "200":
+          description: 订单状态变化记录
+  /api/passenger/orders/{orderId}/rating:
+    post:
+      summary: 乘客评价已完成订单
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: orderId
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        "200":
+          description: 评价成功，并返回司机更新后的评分
+  /api/passenger/saved-places:
+    get:
+      summary: 获取乘客常用地点
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: 常用地点列表
+    post:
+      summary: 新增或更新常用地点
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: 保存成功
+  /api/passenger/saved-places/{id}:
+    delete:
+      summary: 删除常用地点
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        "200":
+          description: 删除成功
+  /api/passenger/orders/{orderId}/pay:
+    post:
+      summary: 完成模拟支付
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: orderId
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: 支付成功，订单完成
+  /api/driver/work-status:
+    put:
+      summary: 设置司机上线或下线
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: 状态更新成功
+  /api/driver/orders/pending:
+    get:
+      summary: 获取待接订单
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: 待接订单列表
+  /api/driver/orders/{orderId}/accept:
+    post:
+      summary: 司机接单
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: orderId
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: 接单成功
+        "409":
+          description: 订单已被接走或司机已有进行中订单
+  /api/driver/orders/{orderId}/status:
+    put:
+      summary: 推进司机订单状态
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: orderId
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: 状态推进成功
+  /api/admin/overview:
+    get:
+      summary: 获取运营概览
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: 订单量、完成量、收入和在线司机数
+  /api/admin/orders:
+    get:
+      summary: 查询订单列表
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: query
+          name: status
+          required: false
+          schema:
+            type: string
+            enum: [ALL, DISPATCHING, IN_TRIP, PENDING_PAYMENT, COMPLETED]
+      responses:
+        "200":
+          description: 订单列表
+  /api/admin/orders/export:
+    get:
+      summary: 导出订单运营数据 CSV
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: UTF-8 CSV 文件
+  /api/admin/orders/{orderId}:
+    get:
+      summary: 获取订单状态时间线、派单候选和支付记录
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: orderId
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: 订单运营详情
+  /api/passenger/orders/{orderId}/share:
+    post:
+      summary: 创建或获取限时行程分享码
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: orderId
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: 分享码和失效时间
+  /api/public/trips/{shareCode}:
+    get:
+      summary: 查看脱敏的共享行程
+      parameters:
+        - in: path
+          name: shareCode
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 路线、状态和车辆信息
+        "404":
+          description: 分享码不存在或已失效
+  /api/driver/orders/{orderId}/safety-events:
+    post:
+      summary: 上报行程安全事件
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: orderId
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: 安全事件创建成功
+  /api/admin/safety-events/{eventId}/resolve:
+    put:
+      summary: 处理安全事件
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: eventId
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: 安全事件已处置
+  /api/passenger/orders/{orderId}/cancel:
+    post:
+      summary: 乘客取消尚未接单的订单
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: orderId
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: 订单已取消
+        "409":
+          description: 当前状态不能自助取消
+  /api/admin/orders/{orderId}/refund:
+    post:
+      summary: 对已完成订单执行全额模拟退款
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: orderId
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: 退款成功
+  /api/admin/drivers:
+    get:
+      summary: 获取司机审核列表
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: 司机列表
+  /api/admin/drivers/{userId}/audit:
+    put:
+      summary: 审核司机
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: userId
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: 审核完成
+  /api/admin/vehicles:
+    get:
+      summary: 获取车辆列表
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: 车辆列表
+    post:
+      summary: 新增车辆
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: 车辆已创建
+  /api/admin/price-rules:
+    get:
+      summary: 获取城市价格规则
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: 价格规则列表
+  /api/admin/price-rules/{ruleId}:
+    put:
+      summary: 更新城市价格规则
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: ruleId
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: 价格规则已更新
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    HealthResponse:
+      type: object
+      required: [code, message, data]
+      properties:
+        code:
+          type: integer
+          example: 0
+        message:
+          type: string
+          example: success
+        data:
+          type: object
+          required: [status, service, version, serverTime, nextMilestone]
+          properties:
+            status:
+              type: string
+              example: UP
+            service:
+              type: string
+              example: ride-platform-server
+            version:
+              type: string
+              example: 0.1.0
+            serverTime:
+              type: string
+              format: date-time
+            nextMilestone:
+              type: string
+              example: 订单基础模块
+

@@ -1,0 +1,219 @@
+CREATE TABLE IF NOT EXISTS app_user (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    phone VARCHAR(20) NOT NULL UNIQUE,
+    password_hash VARCHAR(100) NOT NULL,
+    display_name VARCHAR(50) NOT NULL,
+    status VARCHAR(20) NOT NULL DEFAULT 'ACTIVE',
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS app_role (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    code VARCHAR(30) NOT NULL UNIQUE,
+    name VARCHAR(50) NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS app_user_role (
+    user_id BIGINT NOT NULL,
+    role_id BIGINT NOT NULL,
+    PRIMARY KEY (user_id, role_id)
+);
+
+CREATE TABLE IF NOT EXISTS service_city (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    code VARCHAR(20) NOT NULL UNIQUE,
+    name VARCHAR(50) NOT NULL,
+    status VARCHAR(20) NOT NULL DEFAULT 'ACTIVE',
+    sort_order INT NOT NULL DEFAULT 0,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS price_rule (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    city_id BIGINT NOT NULL,
+    base_fare DECIMAL(10, 2) NOT NULL,
+    included_km DECIMAL(10, 2) NOT NULL,
+    price_per_km DECIMAL(10, 2) NOT NULL,
+    price_per_minute DECIMAL(10, 2) NOT NULL,
+    status VARCHAR(20) NOT NULL DEFAULT 'ACTIVE',
+    effective_from TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS service_location (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    city_id BIGINT NOT NULL,
+    name VARCHAR(80) NOT NULL,
+    address VARCHAR(160) NOT NULL,
+    latitude DECIMAL(10, 6) NOT NULL,
+    longitude DECIMAL(10, 6) NOT NULL,
+    status VARCHAR(20) NOT NULL DEFAULT 'ACTIVE'
+);
+
+CREATE TABLE IF NOT EXISTS driver_profile (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    user_id BIGINT NOT NULL UNIQUE,
+    city_id BIGINT NOT NULL,
+    audit_status VARCHAR(20) NOT NULL DEFAULT 'PENDING',
+    work_status VARCHAR(20) NOT NULL DEFAULT 'OFFLINE',
+    service_score DECIMAL(5, 2) NOT NULL DEFAULT 100.00,
+    rating DECIMAL(3, 2) NOT NULL DEFAULT 5.00,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS vehicle (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    plate_no VARCHAR(20) NOT NULL UNIQUE,
+    model VARCHAR(60) NOT NULL,
+    color VARCHAR(30) NOT NULL,
+    seats INT NOT NULL,
+    status VARCHAR(20) NOT NULL DEFAULT 'ACTIVE',
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS driver_vehicle_binding (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    driver_id BIGINT NOT NULL,
+    vehicle_id BIGINT NOT NULL,
+    active BOOLEAN NOT NULL DEFAULT TRUE,
+    bound_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS driver_location (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    driver_user_id BIGINT NOT NULL UNIQUE,
+    latitude DECIMAL(10, 6) NOT NULL,
+    longitude DECIMAL(10, 6) NOT NULL,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS ride_order (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    order_no VARCHAR(40) NOT NULL UNIQUE,
+    passenger_user_id BIGINT NOT NULL,
+    city_id BIGINT NOT NULL,
+    driver_user_id BIGINT,
+    origin_name VARCHAR(80) NOT NULL,
+    origin_latitude DECIMAL(10, 6) NOT NULL,
+    origin_longitude DECIMAL(10, 6) NOT NULL,
+    destination_name VARCHAR(80) NOT NULL,
+    destination_latitude DECIMAL(10, 6) NOT NULL,
+    destination_longitude DECIMAL(10, 6) NOT NULL,
+    distance_km DECIMAL(10, 2) NOT NULL,
+    duration_minutes INT NOT NULL,
+    base_fare DECIMAL(10, 2) NOT NULL,
+    distance_fare DECIMAL(10, 2) NOT NULL,
+    time_fare DECIMAL(10, 2) NOT NULL,
+    total_fare DECIMAL(10, 2) NOT NULL,
+    status VARCHAR(30) NOT NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS order_event (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    order_id BIGINT NOT NULL,
+    from_status VARCHAR(30),
+    to_status VARCHAR(30) NOT NULL,
+    actor_user_id BIGINT NOT NULL,
+    actor_role VARCHAR(30) NOT NULL,
+    reason VARCHAR(200),
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS payment_record (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    payment_no VARCHAR(40) NOT NULL UNIQUE,
+    order_id BIGINT NOT NULL UNIQUE,
+    passenger_user_id BIGINT NOT NULL,
+    amount DECIMAL(10, 2) NOT NULL,
+    payment_method VARCHAR(30) NOT NULL,
+    status VARCHAR(20) NOT NULL,
+    paid_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS dispatch_candidate (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    order_id BIGINT NOT NULL,
+    driver_user_id BIGINT NOT NULL,
+    driver_name VARCHAR(50) NOT NULL,
+    vehicle_plate VARCHAR(20) NOT NULL,
+    eta_minutes INT NOT NULL,
+    current_load INT NOT NULL,
+    service_score DECIMAL(5, 2) NOT NULL,
+    vehicle_match_score DECIMAL(5, 2) NOT NULL,
+    total_score DECIMAL(6, 2) NOT NULL,
+    available BOOLEAN NOT NULL,
+    is_recommended BOOLEAN NOT NULL DEFAULT FALSE,
+    is_selected BOOLEAN NOT NULL DEFAULT FALSE,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS trip_share (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    order_id BIGINT NOT NULL UNIQUE,
+    passenger_user_id BIGINT NOT NULL,
+    share_code VARCHAR(20) NOT NULL UNIQUE,
+    expires_at TIMESTAMP NOT NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS safety_event (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    order_id BIGINT NOT NULL,
+    event_type VARCHAR(30) NOT NULL,
+    severity VARCHAR(20) NOT NULL,
+    status VARCHAR(20) NOT NULL DEFAULT 'OPEN',
+    description VARCHAR(300) NOT NULL,
+    detected_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    handled_by_user_id BIGINT,
+    handled_at TIMESTAMP,
+    resolution VARCHAR(300)
+);
+
+CREATE TABLE IF NOT EXISTS admin_audit_log (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    admin_user_id BIGINT NOT NULL,
+    action VARCHAR(50) NOT NULL,
+    target_type VARCHAR(30) NOT NULL,
+    target_id BIGINT NOT NULL,
+    reason VARCHAR(300),
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS refund_record (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    refund_no VARCHAR(40) NOT NULL UNIQUE,
+    order_id BIGINT NOT NULL UNIQUE,
+    admin_user_id BIGINT NOT NULL,
+    amount DECIMAL(10, 2) NOT NULL,
+    reason VARCHAR(300) NOT NULL,
+    status VARCHAR(20) NOT NULL,
+    refunded_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS passenger_saved_place (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    passenger_user_id BIGINT NOT NULL,
+    label VARCHAR(20) NOT NULL,
+    name VARCHAR(80) NOT NULL,
+    address VARCHAR(160),
+    latitude DECIMAL(10, 6) NOT NULL,
+    longitude DECIMAL(10, 6) NOT NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE (passenger_user_id, label)
+);
+
+CREATE TABLE IF NOT EXISTS order_rating (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    order_id BIGINT NOT NULL UNIQUE,
+    passenger_user_id BIGINT NOT NULL,
+    driver_user_id BIGINT NOT NULL,
+    rating INT NOT NULL,
+    comment VARCHAR(300),
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+

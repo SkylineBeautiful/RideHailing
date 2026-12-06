@@ -45,6 +45,7 @@ Desktop.ini
 application-local.yml
 application-local.yaml
 bootstrap-local.yml
+amap-runtime.env
 .env
 .env.*
 !.env.example
